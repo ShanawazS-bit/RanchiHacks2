@@ -1,14 +1,15 @@
 import os
 import json
 import hashlib
-from datetime import datetime
+from datetime import datetime, timezone
 from web3 import Web3
 
 # ---------------- CONFIG ---------------- #
 
-GANACHE_URL = "http://127.0.0.1:7545"
-CONTRACT_ADDRESS = "PASTE_DEPLOYED_CONTRACT_ADDRESS_HERE"
-ABI_PATH = "compiled_code.json"
+GANACHE_URL = "http://127.0.0.1:8545"
+CONTRACT_ADDRESS = "0xE9d819305b0c24175d1724Bd12E3BC1BCe8983dA"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ABI_PATH = os.path.join(BASE_DIR, "compiled_code.json")
 
 # --------------------------------------- #
 
@@ -29,7 +30,7 @@ def verify(evidence_id, video_path):
 
     # 1️⃣ Recalculate hash from uploaded video
     new_hash = generate_video_hash(video_path)
-    verify_time = datetime.utcnow().isoformat() + "Z"
+    verify_time = datetime.now(timezone.utc).isoformat()
 
     print("🆔 Evidence ID    :", evidence_id)
     print("📄 File Path      :", video_path)
@@ -46,7 +47,8 @@ def verify(evidence_id, video_path):
 
     # 3️⃣ Load ABI
     with open(ABI_PATH) as f:
-        abi = json.load(f)["abi"]
+        compiled_data = json.load(f)
+        abi = compiled_data["contracts"]["EvidenceChain.sol"]["EvidenceChain"]["abi"]
 
     contract = web3.eth.contract(
         address=CONTRACT_ADDRESS,
@@ -80,6 +82,10 @@ def verify(evidence_id, video_path):
 # -------- CLI SUPPORT (IMPORTANT) --------
 if __name__ == "__main__":
     import sys
+
+    if len(sys.argv) < 3:
+        print("Usage: verifyBlock.py <evidence_id> <video_path>")
+        exit(1)
 
     evidence_id = sys.argv[1]
     video_path = sys.argv[2]
